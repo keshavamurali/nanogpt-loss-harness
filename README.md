@@ -9,6 +9,12 @@ in [`harness.ipynb`](harness.ipynb) — this README pulls the real numbers out o
 `n_layer=4, n_head=4, n_embd=256, block_size=64`, GPT-2 BPE tokenizer (`tiktoken`,
 `vocab_size=50257`), trained on tiny-Shakespeare (`data/shakespeare/`, ~302K train tokens).
 
+**Deliberate choice: BPE over character-level.** nanoGPT's stock Shakespeare example tokenizes
+character-by-character (65-token vocab). This harness uses GPT-2's BPE tokenizer instead
+(50,257-token vocab, mostly whole words/word-pieces) specifically so Section 2's shift-verification
+prints real, legible text — `' wave'`, `' sea'`, `' that'` as single tokens — rather than a stream
+of individual letters, which makes an off-by-one far easier to eyeball and catch.
+
 ## Part 1
 
 ### 1. Tensor shapes
