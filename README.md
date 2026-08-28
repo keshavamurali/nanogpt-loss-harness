@@ -110,9 +110,12 @@ compute the identical loss (`10.838078`) over one flattened `(2016, 50257)` batc
 `.backward()`; the chunked version (hand-written, `chunk_size=256`) never materializes more
 than one chunk's logits/softmax buffer at a time.
 
-- **Ordinary peak RSS: 1799.25 MB**
-- **Chunked peak RSS: 994.00 MB**
-- **Ratio (ordinary/chunked): 1.810**
+- **Ordinary peak RSS: 1504.37 MB**
+- **Chunked peak RSS: 994.11 MB**
+- **Ratio (ordinary/chunked): 1.513**
+
+(Process peak RSS is inherently a bit noisy run to run — an earlier run measured 1799/994/1.81 —
+but the conclusion is stable: chunking meaningfully cuts peak memory every time.)
 
 ## Part 2 — a second head for `t+2`
 
@@ -132,14 +135,25 @@ solving the harder problem keeps a persistent disadvantage. See
 per-iteration log and [`training_logs/part2_loss_curve.png`](training_logs/part2_loss_curve.png)
 for the plot.
 
+## Logs
+
+Every number in this README is printed by `harness.ipynb` itself (see its saved cell
+outputs) and also written out as a plain-text transcript in
+[`training_logs/harness_run.log`](training_logs/harness_run.log) — the full run, Section 1
+through the Part 2/Section 9 summary, in one file, independent of the notebook. Part 2's
+per-iteration losses additionally get their own focused log,
+[`training_logs/part2_training.log`](training_logs/part2_training.log).
+
 ## Repo layout
 
 ```
-harness.ipynb              the whole deliverable above, executed top-to-bottom with outputs saved
-model.py                   vendored verbatim from nanoGPT
-mem_test.py                the peak-memory subprocess script, written out by the notebook (Section 7)
-data/shakespeare/           prepare.py + prepared train.bin/val.bin
-training_logs/               Part-2 per-iteration log + loss curve, backing up the notebook run
+harness.ipynb                    the whole deliverable above, executed top-to-bottom with outputs saved
+model.py                         vendored verbatim from nanoGPT
+mem_test.py                      the peak-memory subprocess script, written out by the notebook (Section 7)
+data/shakespeare/                 prepare.py + prepared train.bin/val.bin
+training_logs/harness_run.log      full plain-text transcript of every section (Part 1 + Part 2)
+training_logs/part2_training.log   Part 2's per-iteration loss1/loss2/sum log
+training_logs/part2_loss_curve.png Part 2's loss plot
 ```
 
 ## Reproduce

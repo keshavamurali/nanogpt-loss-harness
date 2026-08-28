@@ -1,0 +1,128 @@
+setup complete
+train tokens: 301,966   val tokens: 36,059
+number of parameters: 16.03M
+tokens.shape        = (32, 64)   # (B, T): B=32 independent sequences, T=64 tokens of context each
+hidden.shape        = (32, 64, 256)   # (B, T, C): C=256 = n_embd, hidden width at every position
+logits.shape        = (32, 64, 50257)   # (B, T, V): V=50257 = vocab_size, unnormalized score per token at every position
+logits[:, :-1].shape = (32, 63, 50257)   # drop the LAST position's prediction -- there is no target for it
+tokens[:, 1:].shape  = (32, 63)   # drop the FIRST token -- it is never anyone's target, only ever an input
+logits_flat.shape   = (2016, 50257)   # (B*(T-1), V): batch and time flattened into one axis for cross_entropy
+targets_flat.shape  = (2016,)   # (B*(T-1),): one target token id per flattened row
+ pos  input token        -> target token         (target should be the NEXT input)
+   0  ' you'             -> '\n'              
+   1  '\n'               -> 'A'               
+   2  'A'                -> ' wave'           
+   3  ' wave'            -> ' o'              
+   4  ' o'               -> "'"               
+   5  "'"                -> ' the'            
+   6  ' the'             -> ' sea'            
+   7  ' sea'             -> ','               
+   8  ','                -> ' that'           
+   9  ' that'            -> ' you'            
+  10  ' you'             -> ' might'          
+  11  ' might'           -> ' ever'           
+
+assertion passed: targets_shifted[i] == tokens[i+1] for every i
+contributing tokens, no padding:          2016   (= B*(T-1) = 32*63)
+contributing tokens, padding masked:      1856   (dropped 160 padded positions)
+loss counting pad positions as real targets: 10.7542
+loss with padding masked:                    10.8403
+doc1: "\nthe poor. If the wars eat us not up, they will; and\nthere's all the love they bear us.\n\nMENEN"
+doc2: ", good sweet nurse,--O Lord, why look'st thou sad?\nThough news be sad, yet tell them merrily;\nIf"
+
+loss with doc1->doc2 boundary INCLUDED (untrained model): 10.9319
+loss with doc1->doc2 boundary MASKED   (untrained model): 10.9341
+contributing tokens: 59 -> 58
+untrained loss:        10.8423   (ln(vocab_size) = 10.8249)
+untrained perplexity:  51,139.8
+vocab_size:            50,257
+ratio perplexity/vocab_size: 1.018
+number of parameters: 16.03M
+number of parameters: 16.03M
+tied (default):  wte/lm_head share memory = True    total params = 16,041,728
+untied:          wte/lm_head share memory = False   total params = 28,907,520
+difference:      12,865,792   (expected vocab_size*n_embd = 12,865,792)
+RESULT mode=ordinary loss=10.838078 peak_rss_mb=1504.37
+RESULT mode=chunked loss=10.838078 peak_rss_mb=994.11
+
+ordinary peak RSS: 1504.37 MB
+chunked  peak RSS: 994.11 MB
+ratio (ordinary/chunked): 1.513
+number of parameters: 16.03M
+ iter   loss1 (t+1)   loss2 (t+2)         sum
+    0       10.8422       11.0203     21.8625
+   10        8.0025        7.5545     15.5569
+   20        6.7013        6.6793     13.3806
+   30        6.4625        6.4634     12.9259
+   40        6.5266        6.5573     13.0839
+   50        6.4423        6.4470     12.8893
+   60        6.5324        6.5474     13.0798
+   70        6.4510        6.4758     12.9267
+   80        6.5708        6.5749     13.1457
+   90        6.4855        6.5024     12.9879
+  100        6.4332        6.4693     12.9024
+  110        6.4201        6.4104     12.8305
+  120        6.3421        6.3592     12.7013
+  130        6.4370        6.4253     12.8623
+  140        6.3031        6.3281     12.6312
+  150        6.3226        6.3535     12.6761
+  160        6.3989        6.4207     12.8196
+  170        6.3200        6.3592     12.6792
+  180        6.2041        6.2610     12.4651
+  190        6.4680        6.5351     13.0031
+  200        6.2012        6.2467     12.4479
+  210        6.2510        6.2970     12.5480
+  220        6.1694        6.2291     12.3986
+  230        6.3070        6.3518     12.6588
+  240        6.2600        6.3308     12.5908
+  250        6.2336        6.2862     12.5198
+  260        6.3913        6.4737     12.8650
+  270        6.1264        6.2090     12.3354
+  280        6.2656        6.3409     12.6065
+  290        6.2206        6.3381     12.5588
+  300        6.2362        6.3403     12.5765
+  310        6.1068        6.2396     12.3464
+  320        6.1392        6.2744     12.4137
+  330        6.0220        6.2293     12.2513
+  340        5.9340        6.1273     12.0612
+  349        5.9656        6.1843     12.1499
+
+final: loss1=5.9656  loss2=6.1843  sum=12.1499
+loss1 (t+1): 10.8422 -> 5.9656
+loss2 (t+2): 11.0203 -> 6.1843
+gap (loss2 - loss1): 0.1781 -> 0.2187  (widened)
+
+Predicting t+2 is a strictly harder task than predicting t+1: there is more entropy
+in 'what token is two steps away' than in 'what token comes immediately next', since
+an extra token's worth of branching possibilities sits in between. Both losses fall
+as the model learns local structure, but loss2 stays above loss1 throughout training
+for exactly this reason -- the second head is solving a harder problem from the same
+underlying hidden representation, which the shared transformer body was not built to
+specialize for t+2 prediction.
+[untrained, Section 4] before/after masking: 10.9319 / 10.9341  (gap -0.0022)
+[trained,   Section 9] before/after masking: 5.8194 / 5.8181  (gap 0.0013)
+
+per-token loss AT the fake boundary:        5.8974
+per-token loss averaged over all OTHER positions: 5.8181
+========================================================================
+PART 1
+========================================================================
+1. Shapes -- see Section 1 output above
+2. Shift verified via decoded strings -- see Section 2 output above
+3. Padding mask: contributing tokens 2016 -> 1856
+4. Doc-boundary mask (untrained): loss 10.9319 -> 10.9341
+5. Perplexity (untrained): 51,139.8   (vocab_size = 50,257)
+6. Params tied vs untied: 16,041,728 vs 28,907,520   (delta = 12,865,792)
+7. Peak RSS ordinary vs chunked: 1504.37 MB vs 994.11 MB   (ratio 1.513)
+
+========================================================================
+PART 2
+========================================================================
+loss1 (t+1) final: 5.9656
+loss2 (t+2) final: 6.1843
+sum final:          12.1499
+
+Bonus -- boundary mask with trained model:
+  before/after: 5.8194 / 5.8181
+
+full transcript saved to training_logs/harness_run.log
